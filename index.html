@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Điểm Danh Học Sinh - Tab S9</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- AUTH SCREEN (Đăng nhập / Đăng ký tài khoản) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge brand-badge-lg" aria-hidden="true">📋</div>
+        <div>
+          <h1>Điểm Danh Học Sinh</h1>
+          <p class="subtitle">Đăng nhập Gmail để lưu điểm danh lên Cloud &amp; đồng bộ mọi thiết bị</p>
+        </div>
+      </div>
+
+      <!-- Google (Gmail) Cloud Sign-In -->
+      <div class="google-auth-box">
+        <button type="button" id="btnGoogleLogin" class="btn btn-google btn-block">
+          <span class="google-g-icon" aria-hidden="true">G</span>
+          <span>Đăng nhập bằng Gmail (Google)</span>
+        </button>
+        <div class="cloud-status-row">
+          <span id="cloudConfigStatus" class="cloud-status-pill">Đang kiểm tra kết nối Cloud...</span>
+          <button type="button" id="btnOpenCloudSetup" class="btn btn-ghost btn-sm">⚙️ Cài đặt Cloud</button>
+        </div>
+        <div id="googleAuthError" class="auth-error hidden"></div>
+      </div>
+
+      <div class="auth-divider"><span>hoặc dùng tài khoản lưu trên máy</span></div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="authTabLogin" data-auth-tab="login">Đăng nhập</button>
+        <button class="auth-tab-btn" id="authTabRegister" data-auth-tab="register">Tạo tài khoản mới</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form">
+        <div id="existingAccountsBox" class="existing-accounts hidden">
+          <div class="field-label-sm">Tài khoản có sẵn trên máy này (chạm để chọn nhanh):</div>
+          <div id="existingAccountsChips" class="account-chips"></div>
+        </div>
+
+        <label class="field-label" for="loginUsername">Tên đăng nhập</label>
+        <input type="text" id="loginUsername" class="text-input" autocomplete="username" placeholder="Nhập tên đăng nhập..." required />
+
+        <label class="field-label" for="loginPassword">Mật khẩu</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPassword" class="text-input" autocomplete="current-password" placeholder="Nhập mật khẩu..." required />
+          <button type="button" class="btn-toggle-pw" data-toggle-pw="loginPassword" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+        </div>
+
+        <div id="loginError" class="auth-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-block auth-submit">
+          🔐 Đăng nhập vào sổ điểm danh
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form hidden">
+        <label class="field-label" for="regDisplayName">Tên hiển thị (VD: Cô Hoa, Thầy Minh)</label>
+        <input type="text" id="regDisplayName" class="text-input" placeholder="Nhập tên giáo viên..." required />
+
+        <label class="field-label" for="regUsername">Tên đăng nhập (viết liền, không dấu)</label>
+        <input type="text" id="regUsername" class="text-input" autocomplete="username" placeholder="VD: cohoa10a1" required />
+
+        <label class="field-label" for="regPassword">Mật khẩu (tối thiểu 4 ký tự)</label>
+        <div class="password-wrap">
+          <input type="password" id="regPassword" class="text-input" autocomplete="new-password" placeholder="Nhập mật khẩu..." required />
+          <button type="button" class="btn-toggle-pw" data-toggle-pw="regPassword" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+        </div>
+
+        <label class="field-label" for="regPasswordConfirm">Nhập lại mật khẩu</label>
+        <input type="password" id="regPasswordConfirm" class="text-input" autocomplete="new-password" placeholder="Nhập lại mật khẩu..." required />
+
+        <label id="legacyMigrateRow" class="checkbox-row hidden">
+          <input type="checkbox" id="chkMigrateLegacy" checked />
+          <span>Chuyển dữ liệu điểm danh đã có trên máy vào tài khoản mới này</span>
+        </label>
+
+        <div id="registerError" class="auth-error hidden"></div>
+
+        <button type="submit" class="btn btn-save btn-block auth-submit">
+          ✨ Tạo tài khoản &amp; Bắt đầu điểm danh
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-badge" aria-hidden="true">📋</div>
+        <div>
+          <h1>Điểm Danh Học Sinh</h1>
+          <p class="subtitle" id="accountSubtitle">Tối ưu cho Samsung Galaxy Tab S9 • Lưu theo tài khoản &amp; ngày</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="account-pill">
+          <span id="currentUserBadge" class="user-name-badge">👤 Tài khoản</span>
+          <span id="cloudSyncBadge" class="sync-badge hidden">☁️ Đã lưu Cloud</span>
+          <button id="btnChangePassword" class="btn btn-ghost btn-sm" title="Đổi mật khẩu">Đổi MK</button>
+          <button id="btnLogout" class="btn btn-danger-ghost btn-sm" title="Đăng xuất">Đăng xuất</button>
+        </div>
+
+        <div class="control-group">
+          <label for="classSelect">Lớp:</label>
+          <select id="classSelect" aria-label="Chọn lớp học"></select>
+          <button id="btnAddClass" class="btn btn-ghost btn-sm" title="Thêm lớp mới">+ Lớp</button>
+          <button id="btnRenameClass" class="btn btn-ghost btn-sm" title="Đổi tên lớp">Đổi tên</button>
+        </div>
+
+        <div class="control-group">
+          <label for="dateInput">Ngày:</label>
+          <input type="date" id="dateInput" aria-label="Chọn ngày điểm danh" />
+        </div>
+
+        <div class="control-group">
+          <label for="sessionSelect">Buổi:</label>
+          <select id="sessionSelect" aria-label="Chọn buổi học">
+            <option value="Buổi Sáng">Buổi Sáng</option>
+            <option value="Buổi Chiều">Buổi Chiều</option>
+            <option value="Buổi Tối">Buổi Tối</option>
+            <option value="Tiết 1-2">Tiết 1-2</option>
+            <option value="Tiết 3-4">Tiết 3-4</option>
+            <option value="Tiết 5">Tiết 5</option>
+          </select>
+        </div>
+
+        <button id="btnImport" class="btn btn-primary">
+          <span>📥</span> Nhập danh sách
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Switcher (Điểm danh / Lịch sử đã lưu) -->
+    <nav class="view-nav" aria-label="Chuyển chế độ xem">
+      <button class="view-tab active" id="tabBtnAttendance" data-view="attendance">
+        📋 Điểm danh buổi hiện tại
+      </button>
+      <button class="view-tab" id="tabBtnHistory" data-view="history">
+        📚 Lịch sử các buổi đã lưu <span class="badge" id="badgeSavedCount">0</span>
+      </button>
+    </nav>
+
+    <!-- VIEW 1: Attendance Workspace -->
+    <main id="viewAttendance" class="main-grid">
+      <!-- Left / Top Summary & Quick Actions Sidebar -->
+      <aside class="sidebar">
+        <section class="card stats-card">
+          <div class="card-header">
+            <h2>Tổng quan buổi học</h2>
+            <span id="currentSessionLabel" class="pill-date"></span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box stat-total">
+              <span class="stat-num" id="statTotal">0</span>
+              <span class="stat-label">Sĩ số</span>
+            </div>
+            <div class="stat-box stat-present">
+              <span class="stat-num" id="statPresent">0</span>
+              <span class="stat-label">Có mặt</span>
+            </div>
+            <div class="stat-box stat-excused">
+              <span class="stat-num" id="statExcused">0</span>
+              <span class="stat-label">Vắng có phép</span>
+            </div>
+            <div class="stat-box stat-unexcused">
+              <span class="stat-num" id="statUnexcused">0</span>
+              <span class="stat-label">Vắng K.phép</span>
+            </div>
+            <div class="stat-box stat-late">
+              <span class="stat-num" id="statLate">0</span>
+              <span class="stat-label">Đi trễ</span>
+            </div>
+            <div class="stat-box stat-unmarked">
+              <span class="stat-num" id="statUnmarked">0</span>
+              <span class="stat-label">Chưa ĐD</span>
+            </div>
+          </div>
+
+          <!-- Save Current Session Box -->
+          <div class="save-session-box">
+            <label for="sessionNoteInput" class="field-label-sm">Ghi chú buổi học (tuỳ chọn):</label>
+            <input type="text" id="sessionNoteInput" class="text-input text-input-sm" placeholder="VD: Tiết Toán - Kiểm tra 15p..." />
+            <button id="btnSaveSession" class="btn btn-save btn-block">
+              💾 Lưu kết quả buổi điểm danh
+            </button>
+            <div id="sessionSaveStatus" class="save-status-text">Chưa lưu vào lịch sử</div>
+          </div>
+
+          <div class="quick-mark-row">
+            <button id="btnMarkAllPresent" class="btn btn-success-outline btn-block">
+              ✓ Đánh dấu tất cả Có mặt
+            </button>
+            <button id="btnResetDay" class="btn btn-ghost btn-block">
+              ↺ Xóa trạng thái buổi này
+            </button>
+          </div>
+        </section>
+
+        <section class="card export-card">
+          <h2>Báo cáo vắng &amp; đi trễ</h2>
+          <p class="muted-text">Lọc nhanh danh sách cần báo cáo để sao chép gửi Zalo hoặc xuất file CSV/Excel.</p>
+
+          <div class="export-actions">
+            <button id="btnCopyReport" class="btn btn-primary btn-block">
+              📋 Sao chép DS Vắng &amp; Đi trễ
+            </button>
+            <button id="btnExportCsv" class="btn btn-secondary btn-block">
+              📤 Xuất file CSV buổi này
+            </button>
+          </div>
+
+          <div class="live-summary" id="liveSummaryBox" aria-live="polite"></div>
+        </section>
+      </aside>
+
+      <!-- Right Main Roster & Filter Workspace -->
+      <section class="workspace card">
+        <!-- Filter Command Bar (Nút lệnh lọc) -->
+        <div class="filter-toolbar">
+          <div class="filter-buttons" role="group" aria-label="Nút lệnh lọc trạng thái học sinh">
+            <button class="filter-btn active" data-filter="all">
+              Tất cả <span class="badge" id="badgeAll">0</span>
+            </button>
+            <button class="filter-btn filter-absent-all" data-filter="absent_all">
+              Vắng (Tất cả) <span class="badge" id="badgeAbsentAll">0</span>
+            </button>
+            <button class="filter-btn filter-excused" data-filter="excused">
+              Vắng có phép <span class="badge" id="badgeExcused">0</span>
+            </button>
+            <button class="filter-btn filter-unexcused" data-filter="unexcused">
+              Vắng không phép <span class="badge" id="badgeUnexcused">0</span>
+            </button>
+            <button class="filter-btn filter-late" data-filter="late">
+              Đi trễ <span class="badge" id="badgeLate">0</span>
+            </button>
+            <button class="filter-btn filter-present" data-filter="present">
+              Có mặt <span class="badge" id="badgePresent">0</span>
+            </button>
+            <button class="filter-btn filter-unmarked" data-filter="unmarked">
+              Chưa điểm danh <span class="badge" id="badgeUnmarked">0</span>
+            </button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="search" id="searchInput" placeholder="Tìm theo tên hoặc mã học sinh..." />
+            </div>
+            <button id="btnAddOneStudent" class="btn btn-secondary">+ Thêm 1 HS</button>
+            <button id="btnClearRoster" class="btn btn-danger-ghost" title="Xóa danh sách lớp này">Xóa DS</button>
+          </div>
+        </div>
+
+        <!-- Active Filter Banner -->
+        <div id="filterInfoBanner" class="filter-banner hidden"></div>
+
+        <!-- Student Attendance Table / Cards -->
+        <div id="studentListContainer" class="student-list"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: Saved Attendance Sessions History -->
+    <section id="viewHistory" class="history-view hidden">
+      <div class="card history-toolbar-card">
+        <div class="history-header">
+          <div>
+            <h2>Lịch sử kết quả điểm danh đã lưu</h2>
+            <p class="muted-text">Dữ liệu lưu riêng cho tài khoản đang đăng nhập. Có thể xem lại, xuất CSV tổng hợp hoặc sao lưu file.</p>
+          </div>
+          <div class="history-global-actions">
+            <button id="btnExportAllSummaryCsv" class="btn btn-primary">
+              📊 Xuất CSV tổng hợp lớp này
+            </button>
+            <button id="btnBackupJson" class="btn btn-secondary">
+              💾 Sao lưu dữ liệu (.json)
+            </button>
+            <label class="btn btn-ghost file-btn-label" for="restoreJsonInput">
+              📂 Khôi phục (.json)
+              <input type="file" id="restoreJsonInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="history-filters">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="historySearchInput" placeholder="Tìm theo ngày, tên buổi học hoặc ghi chú..." />
+          </div>
+          <select id="historyScopeSelect" class="select-pill" aria-label="Lọc theo lớp">
+            <option value="current">Chỉ lớp hiện tại</option>
+            <option value="all">Tất cả các lớp</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="historyListContainer" class="history-list"></div>
+    </section>
+  </div>
+
+  <!-- Modal: Import Student List -->
+  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Nhập danh sách học sinh</h2>
+        <button class="icon-close" data-close-modal="importModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-tabs">
+          <button class="tab-btn active" data-tab="paste">Dán danh sách văn bản</button>
+          <button class="tab-btn" data-tab="file">Nhập từ file CSV / Excel (.xlsx)</button>
+        </div>
+
+        <div id="tabPaste" class="tab-panel active">
+          <label for="pasteTextarea" class="field-label">
+            Nhập hoặc dán danh sách (mỗi dòng 1 học sinh; có thể kèm STT hoặc Mã HS, cách nhau bởi dấu phẩy hoặc tab):
+          </label>
+          <textarea id="pasteTextarea" rows="8" placeholder="Ví dụ:
+Nguyễn Văn An
+Trần Thị Bình
+HS003, Lê Hoàng Cường
+4. Phạm Minh Dũng"></textarea>
+          <div class="sample-row">
+            <button id="btnLoadSample" class="btn btn-ghost btn-sm">Điền danh sách mẫu (10 HS)</button>
+          </div>
+        </div>
+
+        <div id="tabFile" class="tab-panel">
+          <label for="fileInput" class="file-dropzone">
+            <span class="drop-icon">📄</span>
+            <strong>Chọn file .CSV, .TXT hoặc .XLSX</strong>
+            <span>Hỗ trợ danh sách từ Excel / Google Sheets (tự động nhận cột Họ tên)</span>
+            <input type="file" id="fileInput" accept=".csv,.txt,.tsv,.xlsx" />
+          </label>
+          <div id="filePreviewInfo" class="file-preview hidden"></div>
+        </div>
+
+        <div class="import-mode">
+          <label class="radio-pill">
+            <input type="radio" name="importMode" value="append" checked />
+            <span>Thêm vào danh sách hiện tại</span>
+          </label>
+          <label class="radio-pill">
+            <input type="radio" name="importMode" value="replace" />
+            <span>Thay thế toàn bộ danh sách lớp</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="importModal">Hủy</button>
+        <button id="btnConfirmImport" class="btn btn-primary">Lưu vào danh sách</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Single Student -->
+  <div id="studentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="studentModalTitle">Thêm học sinh</h2>
+        <button class="icon-close" data-close-modal="studentModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="studentCodeInput">Mã HS / STT (không bắt buộc)</label>
+        <input type="text" id="studentCodeInput" class="text-input" placeholder="Ví dụ: HS01" />
+        <label class="field-label" for="studentNameInput">Họ và tên học sinh *</label>
+        <input type="text" id="studentNameInput" class="text-input" placeholder="Nhập họ và tên..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="studentModal">Hủy</button>
+        <button id="btnSaveSingleStudent" class="btn btn-primary">Thêm học sinh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Change Password -->
+  <div id="passwordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="passwordModalTitle">Đổi mật khẩu tài khoản</h2>
+        <button class="icon-close" data-close-modal="passwordModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="oldPwInput">Mật khẩu hiện tại</label>
+        <input type="password" id="oldPwInput" class="text-input" placeholder="Nhập mật khẩu hiện tại..." />
+        <label class="field-label" for="newPwInput">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+        <input type="password" id="newPwInput" class="text-input" placeholder="Nhập mật khẩu mới..." />
+        <label class="field-label" for="newPwConfirmInput">Nhập lại mật khẩu mới</label>
+        <input type="password" id="newPwConfirmInput" class="text-input" placeholder="Nhập lại mật khẩu mới..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="passwordModal">Hủy</button>
+        <button id="btnConfirmChangePw" class="btn btn-primary">Cập nhật mật khẩu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Saved Session Detail Viewer -->
+  <div id="sessionDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sessionDetailTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="sessionDetailTitle">Chi tiết buổi điểm danh</h2>
+        <button class="icon-close" data-close-modal="sessionDetailModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="sessionDetailMeta" class="detail-meta"></div>
+        <div class="detail-filter-row" id="sessionDetailFilterRow"></div>
+        <div id="sessionDetailList" class="detail-student-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnDetailCopy" class="btn btn-secondary">📋 Sao chép báo cáo</button>
+        <button id="btnDetailExportCsv" class="btn btn-secondary">📤 Xuất CSV</button>
+        <button id="btnDetailLoadToEdit" class="btn btn-primary">✏️ Mở lại để sửa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Firebase / Gmail Cloud Setup -->
+  <div id="cloudSetupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cloudSetupTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="cloudSetupTitle">Cài đặt lưu tài khoản Gmail (Firebase Cloud)</h2>
+        <button class="icon-close" data-close-modal="cloudSetupModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setup-steps">
+          <strong>Hướng dẫn nhanh 4 bước (miễn phí trên Google Firebase):</strong>
+          <ol>
+            <li>Vào <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> -> <strong>Create a project</strong> -> thêm app Web (<code>&lt;/&gt;</code>) để lấy đoạn mã <code>firebaseConfig</code>.</li>
+            <li>Vào <strong>Authentication -> Sign-in method</strong> -> bật <strong>Google</strong>; vào tab <strong>Settings -> Authorized domains</strong> -> thêm tên miền GitHub Pages của bạn (VD: <code>cuongcodo-debug.github.io</code>).</li>
+            <li>Vào <strong>Firestore Database -> Create database</strong> -> chọn mode <strong>Production</strong> và đặt Rules cho phép mỗi Gmail chỉ đọc/ghi dữ liệu của chính mình:<br/>
+              <code>match /users/{userId}/{document=**} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId; }</code>
+            </li>
+            <li>Dán đoạn <code>firebaseConfig = { ... }</code> vào ô dưới rồi bấm <strong>Lưu &amp; Kết nối ngay</strong> (hoặc bấm <strong>Tải firebase-config.js</strong> để up lên GitHub dùng chung cho mọi máy).</li>
+          </ol>
+        </div>
+        <label class="field-label" for="cloudConfigTextarea">Dán đoạn <code>firebaseConfig</code> của bạn vào đây:</label>
+        <textarea id="cloudConfigTextarea" rows="7" placeholder='const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "ten-project.firebaseapp.com",
+  projectId: "ten-project",
+  ...
+};'></textarea>
+        <div id="cloudSetupError" class="auth-error hidden"></div>
+      </div>
+      <div class="modal-footer cloud-setup-footer">
+        <button type="button" id="btnClearCloudConfig" class="btn btn-danger-ghost">Xóa cấu hình</button>
+        <button type="button" id="btnDownloadFirebaseConfig" class="btn btn-secondary">⬇️ Tải firebase-config.js</button>
+        <button type="button" id="btnSaveCloudConfig" class="btn btn-primary">💾 Lưu &amp; Kết nối ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./firebase-config.js"></script>
+  <script src="./cloud-sync.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
