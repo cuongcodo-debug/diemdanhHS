@@ -1,15 +1,10 @@
-// Cấu hình Firebase cho đăng nhập Google (Gmail) & lưu điểm danh trên Cloud Firestore.
-// Sau khi tạo project tại https://console.firebase.google.com, dán object firebaseConfig vào đây
-// hoặc cấu hình trực tiếp trong nút "Cài đặt Cloud (Gmail)" trên trang web rồi tải file này về.
-window.FIREBASE_CONFIG = null;
-
-/* Ví dụ sau khi điền:
+// File cấu hình Firebase cho ứng dụng Điểm Danh Tab S9
+// Đặt file này vào thư mục gốc cùng index.html trên GitHub để mọi thiết bị tự kết nối Gmail.
 window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSy...",
-  authDomain: "ten-project.firebaseapp.com",
-  projectId: "ten-project",
-  storageBucket: "ten-project.firebasestorage.app",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef..."
+  "apiKey": "AIzaSyBS3m6BtX0l9nHFwERLHxBDALjF77oWZtc",
+  "authDomain": "diemdanh-hocsinh-e9938.firebaseapp.com",
+  "projectId": "diemdanh-hocsinh-e9938",
+  "storageBucket": "diemdanh-hocsinh-e9938.firebasestorage.app",
+  "messagingSenderId": "294741250005",
+  "appId": "1:294741250005:web:55c0b6df46e13d5d18775c"
 };
-*/
